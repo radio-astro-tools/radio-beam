@@ -1,3 +1,5 @@
+from copy import deepcopy
+
 from astropy import units as u
 from astropy.io import fits
 from astropy import constants
@@ -113,6 +115,27 @@ class Beam(u.Quantity):
             raise TypeError("metadata must be a dictionary")
 
         return self
+
+    def copy(self, order='C'):
+        """Copy the solid angle and retain the beam geometry and metadata."""
+        return self._copy(order=order)
+
+    __copy__ = copy
+
+    def __deepcopy__(self, memo):
+        return self._copy(memo=memo)
+
+    def _copy(self, order='C', memo=None):
+        beam = super().copy(order=order)
+        if memo is not None:
+            memo[id(self)] = beam
+
+        # Quantity arithmetic can also return a Beam, but without geometry.
+        for attr in ('_major', '_minor', '_pa', 'default_unit', 'meta'):
+            if attr in self.__dict__:
+                value = self.__dict__[attr]
+                setattr(beam, attr, value if memo is None else deepcopy(value, memo))
+        return beam
 
     @classmethod
     def from_fits_bintable(cls, bintable, tolerance=0.01, unit=u.arcsec):

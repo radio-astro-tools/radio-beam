@@ -1,5 +1,6 @@
 0.3.11 (unreleased)
 -------------------
+- Preserve beam geometry, display units and metadata when copying a ``Beam`` (#71)
 - Test CASA on Python 3.13; build distributions with Python 3.13 (#156)
 - Install nightly numpy, pyerfa and astropy in ``dev`` CI jobs (#157)
 

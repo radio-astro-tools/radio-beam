@@ -1,5 +1,7 @@
 # Licensed under a 3-clause BSD style license - see LICENSE.rst
 
+import copy
+
 import pytest
 
 from ..beam import Beam
@@ -27,6 +29,38 @@ data_dir = os.path.join(os.path.dirname(__file__), 'data')
 
 def data_path(filename):
     return os.path.join(data_dir, filename)
+
+@pytest.mark.parametrize("copier", [copy.copy, copy.deepcopy, Beam.copy])
+def test_copy_beam(copier):
+    beam = Beam(major=3*u.arcsec, minor=1*u.arcsec, pa=24*u.deg,
+                default_unit=u.mas, meta={"channels": [1]})
+    other = copier(beam)
+
+    assert other is not beam
+    assert not np.shares_memory(other, beam)
+    assert other == beam
+    assert other.default_unit == u.mas
+    assert other.meta == beam.meta
+    assert_quantity_allclose(other.sr, beam.sr)
+
+
+def test_deepcopy_beam_metadata():
+    beam = Beam(major=3*u.arcsec, meta={"channels": [1]})
+    beam.meta["beam"] = beam
+    other = copy.deepcopy(beam)
+    other.meta["channels"].append(2)
+    assert beam.meta["channels"] == [1]
+    assert other.meta["beam"] is other
+    assert other.major is other.minor
+    assert other.major is not beam.major
+
+
+def test_copy_area_after_arithmetic():
+    beam = Beam(major=3*u.arcsec)
+    area = beam + beam
+    other = area.copy(order='K')
+    assert_quantity_allclose(other, 2 * beam.sr)
+
 
 def test_classic_header():
     # Instantiate from header
