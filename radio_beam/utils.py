@@ -60,6 +60,14 @@ def deconvolve_optimized(beamprops1, beamprops2, failure_returns_pointlike=False
     min2 = beamprops2['BMIN']
     pa2 = beamprops2['BPA'] * DEG2RAD
 
+    # A round target matching the major axis needs smoothing only
+    # along the minor axis. Rotation can make the zero variance negative.
+    # Use the same precision floor as the general case below.
+    if maj1 == min1 == maj2 and 0 <= min2 < maj2:
+        width = math.sqrt((maj2 - min2) * (maj2 + min2))
+        eps = np.finfo(np.float64).eps
+        return width + eps, eps, pa2 % math.pi - math.pi / 2
+
     alpha = ((maj1 * math.cos(pa1))**2 +
              (min1 * math.sin(pa1))**2 -
              (maj2 * math.cos(pa2))**2 -

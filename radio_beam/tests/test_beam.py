@@ -293,6 +293,26 @@ def test_deconvolution():
     assert_quantity_allclose(deconv_pa, deconv_beam.pa)
 
 
+@pytest.mark.parametrize("pa", [0, 29, 45, 90, -135])
+def test_deconvolve_to_matching_round_beam(pa):
+    # Only the minor axis needs broadening, whatever the position angle.
+    source = Beam(0.85 * u.arcsec, 0.65 * u.arcsec, pa * u.deg)
+    target = Beam(source.major, source.major, 0 * u.deg)
+    kernel = target.deconvolve(source)
+    assert_quantity_allclose(kernel.major, np.sqrt(0.85**2 - 0.65**2) * u.arcsec)
+    assert 0 < kernel.minor.to_value(u.deg) <= np.finfo(float).eps
+    assert_quantity_allclose((kernel.pa - source.pa) % (180 * u.deg), 90 * u.deg)
+    assert source.convolve(kernel) == target
+
+
+def test_deconvolve_to_smaller_round_beam():
+    source = Beam(0.85 * u.arcsec, 0.65 * u.arcsec, 45 * u.deg)
+    target = Beam(0.849999 * u.arcsec)
+    with pytest.raises(BeamError):
+        target.deconvolve(source)
+    assert target.deconvolve(source, failure_returns_pointlike=True).sr.value == 0
+
+
 def test_conv_deconv():
 
     beam1 = Beam(10. * u.arcsec, 5. * u.arcsec, 30. * u.deg)

@@ -2,6 +2,7 @@
 -------------------
 - Test CASA on Python 3.13; build distributions with Python 3.13 (#156)
 - Install nightly numpy, pyerfa and astropy in ``dev`` CI jobs (#157)
+- Allow deconvolution to a round beam matching the input major axis at any position angle (#155)
 
 0.3.10 (2026-09-03)
 -------------------
